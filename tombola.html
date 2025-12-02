@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Теглене на произволно число</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+        max-width: 1200px;
+        margin: auto;
+        background: #f6f6f6;
+		/* position: relative; */
+		/* overflow: hidden; */
+    }
+
+    h2 {
+        text-align: center;
+    }
+
+    .container {
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        box-shadow: 0 0 8px rgba(0,0,0,0.1);
+		width: 90%;
+        max-width: 700px;
+		margin: auto;
+    }
+
+    input {
+        width: 100%;
+        padding: 10px;
+        margin: 8px 0;
+        font-size: 18px;
+    }
+
+    #toggleBtn {
+        width: 100%;
+        padding: 14px;
+        font-size: 20px;
+        border: none;
+        border-radius: 6px;
+        margin-top: 10px;
+        background: #28a745; /* Green */
+        color: white;
+        font-weight: bold;
+    }
+
+    #toggleBtn.stop-mode {
+        background: #dc3545; /* Red */
+    }
+
+    #resetBtn {
+        width: 100%;
+        padding: 12px;
+        margin-top: 10px;
+        font-size: 18px;
+        border: none;
+        background: #6c757d;
+        color: white;
+        border-radius: 5px;
+    }
+
+    #display {
+        font-size: 320px;  /* Bigger scrambling digits */
+        text-align: center;
+        margin: 25px 0;
+        font-weight: bold;
+    }
+
+    #generatedList {
+        list-style: none;
+        padding: 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    #generatedList li {
+        background: #eaeaea;
+        padding: 6px 8px;
+        border-radius: 5px;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+
+    .edit-input {
+        width: 60px;
+        padding: 4px;
+    }
+	
+	.row {
+    display: flex;
+    justify-content: space-between;
+    gap: 100px;
+	}
+
+	.col {
+		flex: 1;
+	}
+
+	.col input {
+		width: 100%;
+		padding: 10px;
+		font-size: 18px;
+	}
+
+	* {
+		box-sizing: border-box;
+	}
+
+	.col {
+		min-width: 0;
+	}
+	
+</style>
+</head>
+<body>
+
+<h2>Изтегляне на произволно число</h2>
+
+<div class="container">
+	<div class="row">
+		<div class="col">
+			<label>От:</label>
+			<input type="number" id="minVal" value="1">
+		</div>
+
+		<div class="col">
+			<label>До:</label>
+			<input type="number" id="maxVal" value="100">
+		</div>
+	</div>
+
+    <div id="display">❓</div>
+
+    <button id="toggleBtn">СТАРТ</button>
+
+    <h3>Изтеглени числа:</h3>
+    <ul id="generatedList"></ul>
+	
+	<button id="resetBtn">Изчистване на списък</button>
+</div>
+
+<script>
+let generatedNumbers = JSON.parse(localStorage.getItem("generatedNumbers") || "[]");
+let isRunning = false;
+let scrambleInterval = null;
+
+updateGeneratedList();
+saveList();
+
+function saveList() {
+    localStorage.setItem("generatedNumbers", JSON.stringify(generatedNumbers));
+}
+
+function updateGeneratedList() {
+    const list = document.getElementById("generatedList");
+    list.innerHTML = "";
+
+    generatedNumbers.forEach((num, index) => {
+        const li = document.createElement("li");
+
+        const input = document.createElement("input");
+        input.type = "number";
+        input.value = num;
+        input.className = "edit-input";
+
+        input.onchange = () => {
+            generatedNumbers[index] = Number(input.value);
+            saveList();
+        };
+
+        li.appendChild(input);
+        list.appendChild(li);
+    });
+}
+
+document.getElementById("toggleBtn").onclick = function () {
+    if (!isRunning) {
+        startScramble();
+    } else {
+        stopScramble();
+    }
+};
+
+function startScramble() {
+    const min = Number(document.getElementById("minVal").value);
+    const max = Number(document.getElementById("maxVal").value);
+
+    if (min >= max) {
+        alert("Числото От трябва да е по-малко от числото До");
+        return;
+    }
+
+    isRunning = true;
+    toggleButtonMode();
+
+    scrambleInterval = setInterval(() => {
+        let fakeNum = Math.floor(Math.random() * (max - min + 1)) + min;
+        document.getElementById("display").innerText = fakeNum;
+    }, 60);
+}
+
+function stopScramble() {
+    clearInterval(scrambleInterval);
+    isRunning = false;
+    toggleButtonMode();
+
+    const min = Number(document.getElementById("minVal").value);
+    const max = Number(document.getElementById("maxVal").value);
+
+    let available = [];
+    for (let i = min; i <= max; i++) {
+        if (!generatedNumbers.includes(i)) available.push(i);
+    }
+
+    if (available.length === 0) {
+        alert("Всички числа бяха изтеглени!");
+        return;
+    }
+
+    let finalNum = available[Math.floor(Math.random() * available.length)];
+    document.getElementById("display").innerText = finalNum;
+
+    generatedNumbers.push(finalNum);
+    saveList();
+    updateGeneratedList();
+}
+
+function toggleButtonMode() {
+    const btn = document.getElementById("toggleBtn");
+    if (isRunning) {
+        btn.textContent = "СТОП";
+        btn.classList.add("stop-mode");
+    } else {
+        btn.textContent = "СТАРТ";
+        btn.classList.remove("stop-mode");
+    }
+}
+
+document.getElementById("resetBtn").onclick = function () {
+    if (!confirm("Да се изчистят всички изтеглени числа до момента?")) return;
+    generatedNumbers = [];
+    saveList();
+    updateGeneratedList();
+    document.getElementById("display").innerText = "❓";
+};
+</script>
+
+</body>
+</html>
